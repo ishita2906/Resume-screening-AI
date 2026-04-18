@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Resume Screening AI</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Resume Screening AI</h1>
+        <p>Top candidates shortlist automatically.</p>
+      </header>
+
+      <form method="post" enctype="multipart/form-data">
+        <label for="job_description">Job Description</label>
+        <textarea id="job_description" name="job_description" placeholder="Paste the job description here..." required>{{ request.form.get('job_description', '') }}</textarea>
+
+        <label>Ranking method</label>
+        <div class="method-options">
+          <label><input type="radio" name="model" value="semantic" {% if request.form.get('model', 'semantic') == 'semantic' %}checked{% endif %} /> Semantic (BERT-style)</label>
+          <label><input type="radio" name="model" value="tfidf" {% if request.form.get('model') == 'tfidf' %}checked{% endif %} /> TF-IDF + keywords</label>
+        </div>
+
+        <label for="resumes">Upload Resumes (PDF or DOCX)</label>
+        <input id="resumes" name="resumes" type="file" accept=".pdf,.docx" multiple required />
+
+        <button type="submit">Rank Candidates</button>
+      </form>
+
+      {% if error %}
+      <div class="alert alert-danger">{{ error }}</div>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="alerts">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      {% if results %}
+      <section class="results">
+        <h2>Top Candidate Shortlist</h2>
+        <p class="subtitle">Automatically ranked by resume-job description similarity.</p>
+        <ol>
+          {% for candidate in results %}
+          <li>
+            <strong>{{ candidate.filename }}</strong>
+            <span class="score">Score: {{ candidate.match }}</span>
+            {% if candidate.keywords %}
+            <div class="keywords">Matched keywords: {{ candidate.keywords | join(', ') }}</div>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+    </div>
+  </body>
+</html>
